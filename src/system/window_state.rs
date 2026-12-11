@@ -164,7 +164,7 @@ impl Default for ShellSettings {
             notify_when_focused: false,
             minimize_to_tray: true,
             autostart: false,
-            auto_check_updates: true,
+            auto_check_updates: !crate::system::updater::UPDATER_DISABLED,
             cap_60fps: false,
             sound: true,
             noti_sound: String::new(),

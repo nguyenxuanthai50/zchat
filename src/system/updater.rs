@@ -41,6 +41,12 @@ pub const RELEASES_API_URL: &str =
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Bản build sạch: tắt hoàn toàn tự cập nhật để app không bao giờ tự tải và thay thế
+/// bằng tệp nhị phân dựng sẵn từ bên ngoài. Bật lại khi build với `ZALUX_ENABLE_UPDATER=1`.
+pub const UPDATER_DISABLED: bool = option_env!("ZALUX_ENABLE_UPDATER").is_none();
+const UPDATER_DISABLED_MSG: &str =
+    "Bản build sạch: đã tắt tự cập nhật. Hãy tự build lại từ mã nguồn để nâng cấp.";
+
 /// Khoá công khai Ed25519 (32 byte, mã hoá Base64 chuẩn) được nhúng lúc CI build release
 /// thông qua biến môi trường biên dịch `ZALUX_UPDATER_PUBKEY`.
 pub const EMBEDDED_PUBKEY_B64: Option<&str> = option_env!("ZALUX_UPDATER_PUBKEY");
@@ -532,6 +538,9 @@ fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
 /// Tải danh sách tối đa 15 bản phát hành gần nhất từ GitHub Releases để hiển thị
 /// Release Notes dạng diff theo phiên bản ngay trong ứng dụng.
 pub async fn fetch_releases_history() -> Result<Vec<ReleaseEntry>, String> {
+    if UPDATER_DISABLED {
+        return Err(UPDATER_DISABLED_MSG.into());
+    }
     let client = build_http_client(Duration::from_secs(15))?;
     let resp = client
         .get(RELEASES_API_URL)
@@ -634,6 +643,9 @@ fn effective_manifest_url() -> String {
 
 /// Kiểm tra phiên bản mới từ `latest.json` (fallback nhẹ sang GitHub Releases API khi 404).
 pub async fn check_for_updates() -> Result<CheckOutcome, String> {
+    if UPDATER_DISABLED {
+        return Err(UPDATER_DISABLED_MSG.into());
+    }
     let client = build_http_client(Duration::from_secs(15))?;
     let plat_key = current_platform_key();
     let manifest_url = effective_manifest_url();
@@ -714,6 +726,10 @@ pub async fn download_and_verify<F>(
 where
     F: Fn(u64, u64) + Send + Sync + 'static,
 {
+    if UPDATER_DISABLED {
+        let _ = (release, on_progress);
+        return Err(UPDATER_DISABLED_MSG.into());
+    }
     let Some(url) = release.asset_url.as_deref() else {
         return Err("Bản phát hành chưa có gói tải tự động cho hệ điều hành này".into());
     };
@@ -828,6 +844,10 @@ fn url_asset_extension(url: &str) -> &'static str {
 
 /// Áp dụng gói cập nhật đã xác thực và khởi động lại Zalux (atomic swap theo OS).
 pub fn apply_and_relaunch(kind: &InstallKind, staged_path: &Path) -> Result<(), String> {
+    if UPDATER_DISABLED {
+        let _ = kind;
+        return Err(UPDATER_DISABLED_MSG.into());
+    }
     if !staged_path.exists() {
         return Err("Không tìm thấy tệp cập nhật đã tải".into());
     }
