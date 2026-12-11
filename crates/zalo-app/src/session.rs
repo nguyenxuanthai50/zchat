@@ -681,7 +681,7 @@ impl AppCore {
                 "group.log",
                 "ui.log",
                 "app.log.old",
-                "zalux-packs.json",
+                "zchat-packs.json",
             ] {
                 let _ = std::fs::remove_file(acct_dir.join(name));
                 let _ = std::fs::remove_file(self.data_dir.join(name));

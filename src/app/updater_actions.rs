@@ -231,7 +231,7 @@ pub fn start_download_update(store: Entity<AppStore>, cx: &mut App) {
                             staged_path,
                         };
                         let msg = if lang.is_en() {
-                            format!("Zalux v{ver} is ready — restart to apply")
+                            format!("ZChat v{ver} is ready — restart to apply")
                         } else {
                             format!("Đã tải xong v{ver} — bấm Khởi động lại để cập nhật")
                         };
@@ -257,7 +257,7 @@ pub fn start_download_update(store: Entity<AppStore>, cx: &mut App) {
     .detach();
 }
 
-/// Áp dụng gói đã tải (atomic swap) và khởi động lại Zalux.
+/// Áp dụng gói đã tải (atomic swap) và khởi động lại ZChat.
 pub fn apply_staged_update_and_restart(store: Entity<AppStore>, cx: &mut App) {
     let (release, staged_path, install_kind) = {
         let s = store.read(cx);

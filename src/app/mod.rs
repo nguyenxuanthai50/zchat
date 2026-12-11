@@ -235,9 +235,9 @@ fn write_paste_file(png: &[u8]) -> Option<std::path::PathBuf> {
     let ts = crate::system::unix_ms();
     for n in 0..16u32 {
         let name = if n == 0 {
-            format!("zalux-paste-{ts}.png")
+            format!("zchat-paste-{ts}.png")
         } else {
-            format!("zalux-paste-{ts}-{n}.png")
+            format!("zchat-paste-{ts}-{n}.png")
         };
         let path = dir.join(name);
         let mut opts = std::fs::OpenOptions::new();

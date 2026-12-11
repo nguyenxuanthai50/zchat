@@ -570,7 +570,7 @@ mod tests {
         assert_eq!(meta.session_record, expected_record);
 
         let msg = zp.decrypt_message(&msg_cipher, &meta.session_record).unwrap();
-        assert_eq!(msg, b"batch-message-chunk-hello-zalux");
+        assert_eq!(msg, b"batch-message-chunk-hello-zchat");
     }
 
     #[test]

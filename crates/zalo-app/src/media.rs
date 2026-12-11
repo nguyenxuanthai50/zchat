@@ -1985,7 +1985,7 @@ pub(crate) fn normalize_image_for_upload(path: &Path, tmp_dir: &Path) -> PathBuf
         .file_stem()
         .and_then(|s| s.to_str())
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or("zalux-cloud");
+        .unwrap_or("zchat-cloud");
     let has_alpha = img.color().has_alpha();
     if has_alpha {
         let out = tmp_dir.join(format!("{stem}-upload.png"));
@@ -3188,7 +3188,7 @@ mod tests {
     #[test]
     fn media_from_rows_with_ts_detects_synced_files_and_links() {
         let dir = std::env::temp_dir().join(format!(
-            "zalux-media-sync-test-{}",
+            "zchat-media-sync-test-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
@@ -3213,8 +3213,8 @@ mod tests {
             ),
             (
                 "chat.recommended".to_string(),
-                "Zalux Docs".to_string(),
-                r#"{"title":"Zalux Docs","href":"https://example.com/docs","thumb":"https://example.com/icon.png"}"#.to_string(),
+                "ZChat Docs".to_string(),
+                r#"{"title":"ZChat Docs","href":"https://example.com/docs","thumb":"https://example.com/icon.png"}"#.to_string(),
                 1_700_000_002_000i64,
             ),
         ];
@@ -3227,7 +3227,7 @@ mod tests {
         let links = v["links"].as_array().unwrap();
         assert_eq!(links.len(), 1);
         assert_eq!(links[0]["host"], "example.com");
-        assert_eq!(links[0]["title"], "Zalux Docs");
+        assert_eq!(links[0]["title"], "ZChat Docs");
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -3666,7 +3666,7 @@ mod tests {
     #[test]
     fn normalize_image_for_upload_converts_misnamed_image_to_uploadable_image_and_leaves_docs_alone() {
         let dir = std::env::temp_dir().join(format!(
-            "zalux-norm-img-{}",
+            "zchat-norm-img-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()

@@ -29,7 +29,7 @@ use sha2::Sha256;
 const KEYRING_SERVICE: &str = "me.zalo.lite.unofficial";
 #[cfg(not(test))]
 const MASTER_KEY_USER: &str = "master_key_v1";
-const HKDF_SALT: &[u8] = b"zalux-r-vault-v1";
+const HKDF_SALT: &[u8] = b"zchat-vault-v1";
 const ARGON2_PREFIX: &str = "argon2id$";
 
 #[cfg(not(test))]

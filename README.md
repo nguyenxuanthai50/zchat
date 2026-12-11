@@ -1,3 +1,12 @@
+# ZChat
+
+> Bản build riêng dựa trên mã nguồn **Zalux** (https://github.com/todo-laterx/zalux-r, giấy phép GPL-3.0).
+> Thay đổi: đổi tên thành ZChat, icon mới, **tắt tự cập nhật** (không bao giờ tự tải tệp chạy từ bên ngoài).
+> Build bản Windows: tab **Actions → Clean Build (no auto-update) → Run workflow**.
+> Không liên quan tới dự án Zalux chính thức hay VNG/Zalo.
+
+---
+
 # Zalux (`zalux-r`)
 
 > **Ứng dụng nhắn tin & gọi điện máy tính viết thuần Rust trên GPUI.**  

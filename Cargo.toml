@@ -6,12 +6,12 @@ members = [
 ]
 
 [package]
-name = "zalux-r"
+name = "zchat"
 version = "1.1.0"
 edition = "2021"
-description = "Zalux Rush - native desktop client for Zalo"
+description = "ZChat - native desktop client for Zalo"
 license = "GPL-3.0-only"
-authors = ["Zalux Contributors"]
+authors = ["ZChat Contributors"]
 repository = "https://github.com/todo-laterx/zalux-r"
 
 [dependencies]
@@ -69,29 +69,29 @@ windows-sys = { version = "0.61", features = [
 embed-resource = "3.0"
 
 [package.metadata.deb]
-name = "zalux-r"
-maintainer = "Zalux Contributors"
+name = "zchat"
+maintainer = "ZChat Contributors"
 section = "net"
 priority = "optional"
 depends = "$auto, libvulkan1, libwayland-client0, libxkbcommon0"
 recommends = "ffmpeg"
 extended-description = """\
-Zalux Rush is a native GPU-accelerated Rust desktop client for Zalo built with GPUI, \
+ZChat is a native GPU-accelerated Rust desktop client for Zalo built with GPUI, \
 supporting smooth native rendering, 1-1 & group audio/video calls, sync-v2 history, \
 ZStyle/RTF messages, interactive polls, and floating incoming call alerts."""
 assets = [
-    ["target/release/zalux-r", "usr/bin/zalux-r", "755"],
-    ["packaging/linux/zalux-r.desktop", "usr/share/applications/zalux-r.desktop", "644"],
-    ["packaging/linux/io.zalux.ZaluxR.metainfo.xml", "usr/share/metainfo/io.zalux.ZaluxR.metainfo.xml", "644"],
-    ["assets/zalux.png", "usr/share/icons/hicolor/256x256/apps/zalux-r.png", "644"],
+    ["target/release/zchat", "usr/bin/zchat", "755"],
+    ["packaging/linux/zchat.desktop", "usr/share/applications/zchat.desktop", "644"],
+    ["packaging/linux/io.zchat.ZChat.metainfo.xml", "usr/share/metainfo/io.zchat.ZChat.metainfo.xml", "644"],
+    ["assets/zchat.png", "usr/share/icons/hicolor/256x256/apps/zchat.png", "644"],
 ]
 
 [package.metadata.generate-rpm]
 assets = [
-    { source = "target/release/zalux-r", dest = "/usr/bin/zalux-r", mode = "755" },
-    { source = "packaging/linux/zalux-r.desktop", dest = "/usr/share/applications/zalux-r.desktop", mode = "644" },
-    { source = "packaging/linux/io.zalux.ZaluxR.metainfo.xml", dest = "/usr/share/metainfo/io.zalux.ZaluxR.metainfo.xml", mode = "644" },
-    { source = "assets/zalux.png", dest = "/usr/share/icons/hicolor/256x256/apps/zalux-r.png", mode = "644" },
+    { source = "target/release/zchat", dest = "/usr/bin/zchat", mode = "755" },
+    { source = "packaging/linux/zchat.desktop", dest = "/usr/share/applications/zchat.desktop", mode = "644" },
+    { source = "packaging/linux/io.zchat.ZChat.metainfo.xml", dest = "/usr/share/metainfo/io.zchat.ZChat.metainfo.xml", mode = "644" },
+    { source = "assets/zchat.png", dest = "/usr/share/icons/hicolor/256x256/apps/zchat.png", mode = "644" },
 ]
 
 [package.metadata.generate-rpm.requires]

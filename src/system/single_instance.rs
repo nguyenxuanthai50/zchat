@@ -1,11 +1,11 @@
 //! Cơ chế chống mở trùng ứng dụng (single-instance guard) thuần Rust đa nền tảng:
-//! - **Linux / macOS:** Unix domain socket cục bộ (`<runtime_or_data_dir>/zalux-r.sock`).
+//! - **Linux / macOS:** Unix domain socket cục bộ (`<runtime_or_data_dir>/zchat.sock`).
 //!   Instance thứ 2 gửi lệnh `SHOW` rồi thoát êm; instance chính nhận lệnh và nổi cửa sổ chính lên trước.
-//! - **Windows:** Win32 Named Mutex (`Local\ZaluxSingleInstanceMutex`) + auto-reset Named Event
-//!   (`Local\ZaluxShowMainEvent`). Instance thứ 2 báo hiệu Event rồi thoát êm; luồng nền nhẹ ở
+//! - **Windows:** Win32 Named Mutex (`Local\ZChatSingleInstanceMutex`) + auto-reset Named Event
+//!   (`Local\ZChatShowMainEvent`). Instance thứ 2 báo hiệu Event rồi thoát êm; luồng nền nhẹ ở
 //!   instance chính gọi `tray::request_show_main()`.
 //!
-//! Có thể tắt khi test/debug nhiều bản song song bằng `ZALUX_ALLOW_MULTI_INSTANCE=1`.
+//! Có thể tắt khi test/debug nhiều bản song song bằng `ZCHAT_ALLOW_MULTI_INSTANCE=1`.
 
 use tracing::{debug, info};
 
@@ -45,10 +45,10 @@ impl Drop for InstanceGuard {
 
 /// Thử chiếm quyền instance duy nhất:
 /// - `Some(guard)`: đây là instance chính — giữ `guard` sống đến khi app thoát.
-/// - `None`: đã có một instance Zalux khác đang chạy và đã được yêu cầu nổi cửa sổ lên;
+/// - `None`: đã có một instance ZChat khác đang chạy và đã được yêu cầu nổi cửa sổ lên;
 ///   caller nên thoát tiến trình hiện tại với mã 0.
 pub fn acquire_or_activate() -> Option<InstanceGuard> {
-    if std::env::var("ZALUX_ALLOW_MULTI_INSTANCE").ok().as_deref() == Some("1")
+    if std::env::var("ZCHAT_ALLOW_MULTI_INSTANCE").ok().as_deref() == Some("1")
         || crate::selftest::is_headless_self_test()
     {
         return Some(InstanceGuard {
@@ -80,12 +80,12 @@ fn unix_socket_path() -> std::path::PathBuf {
     if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
         let p = std::path::PathBuf::from(dir);
         if p.is_dir() {
-            return p.join("zalux-r.sock");
+            return p.join("zchat.sock");
         }
     }
     let dir = super::window_state::shell_data_dir();
     let _ = std::fs::create_dir_all(&dir);
-    dir.join("zalux-r.sock")
+    dir.join("zchat.sock")
 }
 
 #[cfg(unix)]
@@ -102,7 +102,7 @@ fn acquire_unix() -> Option<InstanceGuard> {
         let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
         let _ = stream.write_all(b"SHOW\n");
         let _ = stream.flush();
-        info!("[single-instance] Đã gửi tín hiệu kích hoạt tới tiến trình Zalux đang chạy");
+        info!("[single-instance] Đã gửi tín hiệu kích hoạt tới tiến trình ZChat đang chạy");
         return None;
     }
 
@@ -120,7 +120,7 @@ fn acquire_unix() -> Option<InstanceGuard> {
     let _ = std::fs::set_permissions(&sock_path, std::fs::Permissions::from_mode(0o600));
 
     std::thread::Builder::new()
-        .name("zalux-single-instance".into())
+        .name("zchat-single-instance".into())
         .spawn(move || {
             for incoming in listener.incoming() {
                 let Ok(mut stream) = incoming else {
@@ -157,8 +157,8 @@ fn acquire_windows() -> Option<InstanceGuard> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    let mutex_name = to_wide("Local\\ZaluxSingleInstanceMutex_v1");
-    let event_name = to_wide("Local\\ZaluxShowMainEvent_v1");
+    let mutex_name = to_wide("Local\\ZChatSingleInstanceMutex_v1");
+    let event_name = to_wide("Local\\ZChatShowMainEvent_v1");
 
     let mutex = unsafe { CreateMutexW(ptr::null(), 1, mutex_name.as_ptr()) };
     if mutex.is_null() {
@@ -181,7 +181,7 @@ fn acquire_windows() -> Option<InstanceGuard> {
         unsafe {
             let _ = CloseHandle(mutex);
         }
-        info!("[single-instance] Đã kích hoạt cửa sổ Zalux đang chạy sẵn");
+        info!("[single-instance] Đã kích hoạt cửa sổ ZChat đang chạy sẵn");
         return None;
     }
 
@@ -189,7 +189,7 @@ fn acquire_windows() -> Option<InstanceGuard> {
     if !event.is_null() {
         let ev_raw = event as usize;
         let _ = std::thread::Builder::new()
-            .name("zalux-single-instance".into())
+            .name("zchat-single-instance".into())
             .spawn(move || loop {
                 let r = unsafe { WaitForSingleObject(ev_raw as _, INFINITE) };
                 if r == WAIT_OBJECT_0 {

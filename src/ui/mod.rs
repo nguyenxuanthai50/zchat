@@ -1,4 +1,4 @@
-//! Root GPUI Shell và điều phối toàn bộ giao diện Zalux (3-pane + Login + Overlays + Cửa sổ cuộc gọi).
+//! Root GPUI Shell và điều phối toàn bộ giao diện ZChat (3-pane + Login + Overlays + Cửa sổ cuộc gọi).
 
 pub mod active_call_window;
 pub mod bubbles;
@@ -46,7 +46,7 @@ const COMPACT_SIDEBAR_BP: f64 = 900.0;
 /// Ngưỡng chuyển bảng Thông tin hội thoại (Info) sang ngăn kéo nổi phủ mép phải khung chat.
 const OVERLAY_INFO_BP: f64 = 1160.0;
 
-/// Cửa sổ chính của Zalux trên GPUI: chuyển đổi mượt giữa màn Đăng nhập QR và
+/// Cửa sổ chính của ZChat trên GPUI: chuyển đổi mượt giữa màn Đăng nhập QR và
 /// Shell 3-pane, đồng thời gắn toàn bộ overlay tầng gốc.
 pub struct RootShell {
     store: Entity<AppStore>,
@@ -431,7 +431,7 @@ impl Focusable for RootShell {
 /// Server-Side Decorations (`Decorations::Client`). Không bao giờ hiện trên Windows/macOS/KDE/X11.
 fn render_csd_titlebar(title: &str, pal: theme::Palette, window: &Window) -> gpui::AnyElement {
     let is_max = window.is_maximized();
-    let logo_el = if let Some(logo) = crate::app::media_cache::zalux_logo() {
+    let logo_el = if let Some(logo) = crate::app::media_cache::zchat_logo() {
         gpui::img(gpui::ImageSource::Render(logo))
             .size(px(16.0))
             .rounded(px(4.0))
@@ -477,7 +477,7 @@ fn render_csd_titlebar(title: &str, pal: theme::Palette, window: &Window) -> gpu
     };
 
     div()
-        .id("zalux-csd-titlebar")
+        .id("zchat-csd-titlebar")
         .w_full()
         .h(px(34.0))
         .flex_shrink_0()
@@ -724,9 +724,9 @@ impl Render for RootShell {
         }
 
         let title = if logged_in && !me_name.is_empty() {
-            format!("Zalux - {me_name}")
+            format!("ZChat - {me_name}")
         } else {
-            "Zalux".to_string()
+            "ZChat".to_string()
         };
         if title != self.last_window_title {
             self.last_window_title = title.clone();
@@ -739,7 +739,7 @@ impl Render for RootShell {
 
         if !logged_in {
             let mut login_root = div()
-                .id("zalux-root-login")
+                .id("zchatoot-login")
                 .track_focus(&self.focus_handle)
                 .on_key_down(cx.listener(Self::on_key_down))
                 .relative()
@@ -801,7 +801,7 @@ impl Render for RootShell {
         let call_bar = call::render_call_bar(&self.store, window, cx);
 
         let mut root = div()
-            .id("zalux-root-shell")
+            .id("zchatoot-shell")
             .track_focus(&self.focus_handle)
             .on_key_down(cx.listener(Self::on_key_down))
             .relative()

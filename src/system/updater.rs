@@ -1,4 +1,4 @@
-//! Bộ tự cập nhật thuần Rust (Phương án 1) cho Zalux đa nền tảng (Linux / Windows / macOS).
+//! Bộ tự cập nhật thuần Rust (Phương án 1) cho ZChat đa nền tảng (Linux / Windows / macOS).
 //!
 //! Quy trình an toàn:
 //! 1. Đọc `latest.json` từ GitHub Releases (`todo-laterx/zalux-r`), có fallback nhẹ sang
@@ -7,7 +7,7 @@
 //! 3. Tải bản đầy đủ cho đúng OS/kiến trúc vào thư mục tạm (`<data_dir>/updates/`) với tiến
 //!    trình streaming và chỉ chấp nhận URL HTTPS thuộc GitHub Releases.
 //! 4. Xác thực `SHA-256` (bắt buộc khi manifest có `sha256`) và chữ ký số `Ed25519` qua `ring`
-//!    (bắt buộc khi binary có nhúng `ZALUX_UPDATER_PUBKEY`).
+//!    (bắt buộc khi binary có nhúng `ZCHAT_UPDATER_PUBKEY`).
 //! 5. Thay thế nguyên khối (atomic swap) theo đúng cơ chế từng hệ điều hành rồi khởi động lại:
 //!    - Linux AppImage / Portable: `chmod +x` → POSIX `rename()` → spawn tiến trình mới.
 //!    - Linux cài gói hệ thống (`/usr/bin` từ `.deb`/`.rpm`): tự phát hiện không ghi đè trực tiếp
@@ -42,14 +42,14 @@ pub const RELEASES_API_URL: &str =
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Bản build sạch: tắt hoàn toàn tự cập nhật để app không bao giờ tự tải và thay thế
-/// bằng tệp nhị phân dựng sẵn từ bên ngoài. Bật lại khi build với `ZALUX_ENABLE_UPDATER=1`.
-pub const UPDATER_DISABLED: bool = option_env!("ZALUX_ENABLE_UPDATER").is_none();
+/// bằng tệp nhị phân dựng sẵn từ bên ngoài. Bật lại khi build với `ZCHAT_ENABLE_UPDATER=1`.
+pub const UPDATER_DISABLED: bool = option_env!("ZCHAT_ENABLE_UPDATER").is_none();
 const UPDATER_DISABLED_MSG: &str =
     "Bản build sạch: đã tắt tự cập nhật. Hãy tự build lại từ mã nguồn để nâng cấp.";
 
 /// Khoá công khai Ed25519 (32 byte, mã hoá Base64 chuẩn) được nhúng lúc CI build release
-/// thông qua biến môi trường biên dịch `ZALUX_UPDATER_PUBKEY`.
-pub const EMBEDDED_PUBKEY_B64: Option<&str> = option_env!("ZALUX_UPDATER_PUBKEY");
+/// thông qua biến môi trường biên dịch `ZCHAT_UPDATER_PUBKEY`.
+pub const EMBEDDED_PUBKEY_B64: Option<&str> = option_env!("ZCHAT_UPDATER_PUBKEY");
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InstallKind {
@@ -57,9 +57,9 @@ pub enum InstallKind {
     LinuxAppImage(PathBuf),
     /// Binary chạy độc lập nằm trong thư mục user có quyền ghi (Linux portable hoặc Windows `.exe`).
     PortableBinary(PathBuf),
-    /// Cài đặt cấp hệ thống (vd `/usr/bin/zalux-r` từ `.deb`/`.rpm`/AUR) — không tự ghi đè.
+    /// Cài đặt cấp hệ thống (vd `/usr/bin/zchat` từ `.deb`/`.rpm`/AUR) — không tự ghi đè.
     SystemPackage,
-    /// macOS chạy bên trong bundle `Zalux.app`.
+    /// macOS chạy bên trong bundle `ZChat.app`.
     MacAppBundle(PathBuf),
 }
 
@@ -298,7 +298,7 @@ pub fn detect_install_kind() -> InstallKind {
 
 #[cfg(target_os = "macos")]
 fn find_macos_app_bundle(exe: &Path) -> Option<PathBuf> {
-    // .../Zalux.app/Contents/MacOS/zalux-r -> .../Zalux.app
+    // .../ZChat.app/Contents/MacOS/zchat -> .../ZChat.app
     let macos_dir = exe.parent()?;
     if macos_dir.file_name()?.to_str()? != "MacOS" {
         return None;
@@ -319,7 +319,7 @@ fn is_parent_writable(target: &Path) -> bool {
     let Some(parent) = target.parent() else {
         return false;
     };
-    let probe = parent.join(format!(".zalux-write-probe-{}", std::process::id()));
+    let probe = parent.join(format!(".zchat-write-probe-{}", std::process::id()));
     match fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -340,7 +340,7 @@ pub fn cleanup_stale_update_files() {
         if old.exists() {
             let _ = fs::remove_file(&old);
         }
-        let tmp = append_suffix(&exe, ".zalux-update.tmp");
+        let tmp = append_suffix(&exe, ".zchat-update.tmp");
         if tmp.exists() {
             let _ = fs::remove_file(&tmp);
         }
@@ -392,7 +392,7 @@ pub fn is_newer_version(current: &str, candidate: &str) -> bool {
     cand > cur
 }
 
-/// Chỉ cho phép tải gói cập nhật qua HTTPS từ GitHub Releases hợp lệ của repo Zalux.
+/// Chỉ cho phép tải gói cập nhật qua HTTPS từ GitHub Releases hợp lệ của repo ZChat.
 pub fn is_allowed_download_url(raw: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(raw.trim()) else {
         return false;
@@ -528,7 +528,7 @@ fn compact_release_notes(raw: &str) -> String {
 
 fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(format!("zalux-r/{CURRENT_VERSION}"))
+        .user_agent(format!("zchat/{CURRENT_VERSION}"))
         .timeout(timeout)
         .connect_timeout(Duration::from_secs(10))
         .build()
@@ -626,10 +626,10 @@ pub fn format_release_date(iso: &str) -> String {
     }
 }
 
-/// Cho phép ghi đè URL manifest bằng `ZALUX_UPDATE_MANIFEST_URL` khi test bản build nội bộ
+/// Cho phép ghi đè URL manifest bằng `ZCHAT_UPDATE_MANIFEST_URL` khi test bản build nội bộ
 /// (chỉ chấp nhận `https://` hoặc `http://127.0.0.1` / `http://localhost`).
 fn effective_manifest_url() -> String {
-    if let Ok(custom) = std::env::var("ZALUX_UPDATE_MANIFEST_URL") {
+    if let Ok(custom) = std::env::var("ZCHAT_UPDATE_MANIFEST_URL") {
         let u = custom.trim();
         if u.starts_with("https://")
             || u.starts_with("http://127.0.0.1")
@@ -759,8 +759,8 @@ where
     fs::create_dir_all(&dir).map_err(|e| format!("Không tạo được thư mục tạm: {e}"))?;
 
     let ext = url_asset_extension(url);
-    let tmp_path = dir.join(format!("zalux-{}.part", release.version));
-    let final_path = dir.join(format!("zalux-{}{}", release.version, ext));
+    let tmp_path = dir.join(format!("zchat-{}.part", release.version));
+    let final_path = dir.join(format!("zchat-{}{}", release.version, ext));
     let _ = fs::remove_file(&tmp_path);
 
     let mut file =
@@ -842,7 +842,7 @@ fn url_asset_extension(url: &str) -> &'static str {
     }
 }
 
-/// Áp dụng gói cập nhật đã xác thực và khởi động lại Zalux (atomic swap theo OS).
+/// Áp dụng gói cập nhật đã xác thực và khởi động lại ZChat (atomic swap theo OS).
 pub fn apply_and_relaunch(kind: &InstallKind, staged_path: &Path) -> Result<(), String> {
     if UPDATER_DISABLED {
         let _ = kind;
@@ -883,10 +883,10 @@ fn apply_binary_swap_and_relaunch(target: &Path, staged_path: &Path) -> Result<(
     let parent = target
         .parent()
         .ok_or_else(|| "Không xác định được thư mục cài đặt hiện tại".to_string())?;
-    let incoming = append_suffix(target, ".zalux-update.tmp");
+    let incoming = append_suffix(target, ".zchat-update.tmp");
     let _ = fs::remove_file(&incoming);
 
-    // Nếu trên Windows tải về dạng .zip thì giải nén zalux-r.exe ra `incoming`.
+    // Nếu trên Windows tải về dạng .zip thì giải nén zchat.exe ra `incoming`.
     #[cfg(target_os = "windows")]
     if staged_path
         .extension()
@@ -940,10 +940,10 @@ fn apply_binary_swap_and_relaunch(target: &Path, staged_path: &Path) -> Result<(
 /// bỏ qua `$args[0]`/`$args[1]` và tránh lỗi escape đường dẫn có dấu cách / tiếng Việt).
 #[allow(dead_code)]
 const WINDOWS_EXPAND_ARCHIVE_CMD: &str =
-    "Expand-Archive -LiteralPath $env:ZALUX_UPDATE_ZIP -DestinationPath $env:ZALUX_UPDATE_DEST -Force";
+    "Expand-Archive -LiteralPath $env:ZCHAT_UPDATE_ZIP -DestinationPath $env:ZCHAT_UPDATE_DEST -Force";
 
 /// Đồng bộ các tài nguyên đi kèm gói Windows (`bin/ffmpeg.exe`, `bin/ffprobe.exe`,
-/// `bin/FFMPEG-LICENSE.txt`, `zalux.png`, `zalux.ico`) từ thư mục giải nén sang thư mục cài đặt.
+/// `bin/FFMPEG-LICENSE.txt`, `zchat.png`, `zchat.ico`) từ thư mục giải nén sang thư mục cài đặt.
 ///
 /// Cho phép người dùng đang ở bản cũ (vd `v1.0.1`) tự cập nhật bằng `.zip` nhận luôn bộ giải mã
 /// video `bin/ffmpeg.exe` + `bin/ffprobe.exe` mà không cần cài lại `Setup.exe`.
@@ -960,7 +960,7 @@ fn sync_windows_bundle_dir(extract_dir: &Path, install_dir: &Path) -> Result<(),
                 continue;
             }
             let dst = dst_bin.join(name);
-            let tmp = append_suffix(&dst, ".zalux-update.tmp");
+            let tmp = append_suffix(&dst, ".zchat-update.tmp");
             let _ = fs::remove_file(&tmp);
             if let Err(e) = fs::copy(&src, &tmp) {
                 let _ = fs::remove_file(&tmp);
@@ -972,7 +972,7 @@ fn sync_windows_bundle_dir(extract_dir: &Path, install_dir: &Path) -> Result<(),
             if let Err(e) = fs::rename(&tmp, &dst) {
                 let _ = fs::remove_file(&tmp);
                 // Nếu `ffmpeg.exe` cũ đang bận chạy nhưng đã tồn tại trên đĩa, giữ nguyên bản cũ
-                // thay vì làm hỏng lượt cập nhật chính `zalux-r.exe`.
+                // thay vì làm hỏng lượt cập nhật chính `zchat.exe`.
                 if dst.is_file() {
                     continue;
                 }
@@ -980,7 +980,7 @@ fn sync_windows_bundle_dir(extract_dir: &Path, install_dir: &Path) -> Result<(),
             }
         }
     }
-    for asset in ["zalux.png", "zalux.ico"] {
+    for asset in ["zchat.png", "zchat.ico"] {
         let src = extract_dir.join(asset);
         let dst = install_dir.join(asset);
         if src.is_file() && !dst.is_file() {
@@ -1006,8 +1006,8 @@ fn extract_windows_exe_from_zip(
         cmd.creation_flags(0x0800_0000);
     }
     let status = cmd
-        .env("ZALUX_UPDATE_ZIP", zip_path)
-        .env("ZALUX_UPDATE_DEST", &extract_dir)
+        .env("ZCHAT_UPDATE_ZIP", zip_path)
+        .env("ZCHAT_UPDATE_DEST", &extract_dir)
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -1020,7 +1020,7 @@ fn extract_windows_exe_from_zip(
         return Err("Giải nén gói cập nhật Windows thất bại".into());
     }
 
-    let candidate = extract_dir.join("zalux-r.exe");
+    let candidate = extract_dir.join("zchat.exe");
     let found = if candidate.exists() {
         Some(candidate)
     } else {
@@ -1031,7 +1031,7 @@ fn extract_windows_exe_from_zip(
         })
     };
     let Some(exe) = found else {
-        return Err("Không tìm thấy zalux-r.exe trong gói cập nhật".into());
+        return Err("Không tìm thấy zchat.exe trong gói cập nhật".into());
     };
     fs::copy(&exe, out_exe).map_err(|e| format!("Không thể chép tệp thực thi mới: {e}"))?;
     if let Err(err) = sync_windows_bundle_dir(&extract_dir, parent) {
@@ -1067,15 +1067,15 @@ fn apply_macos_bundle_swap_and_relaunch(
                 .map(|e| e.path())
                 .find(|p| p.extension().and_then(|x| x.to_str()) == Some("app"))
         })
-        .ok_or_else(|| "Không tìm thấy Zalux.app trong gói cập nhật".to_string())?;
+        .ok_or_else(|| "Không tìm thấy ZChat.app trong gói cập nhật".to_string())?;
 
     let backup = append_suffix(bundle_path, ".old");
     let _ = fs::remove_dir_all(&backup);
     fs::rename(bundle_path, &backup)
-        .map_err(|e| format!("Không thể dự phòng Zalux.app cũ: {e}"))?;
+        .map_err(|e| format!("Không thể dự phòng ZChat.app cũ: {e}"))?;
     if let Err(err) = fs::rename(&new_bundle, bundle_path) {
         let _ = fs::rename(&backup, bundle_path);
-        return Err(format!("Không thể thay thế Zalux.app mới: {err}"));
+        return Err(format!("Không thể thay thế ZChat.app mới: {err}"));
     }
     let _ = fs::remove_dir_all(&backup);
     let _ = fs::remove_dir_all(&extract_dir);
@@ -1085,7 +1085,7 @@ fn apply_macos_bundle_swap_and_relaunch(
         .arg("-n")
         .arg(bundle_path)
         .spawn()
-        .map_err(|e| format!("Đã cập nhật xong nhưng không thể mở lại Zalux.app: {e}"))?;
+        .map_err(|e| format!("Đã cập nhật xong nhưng không thể mở lại ZChat.app: {e}"))?;
 
     Ok(())
 }
@@ -1121,23 +1121,23 @@ mod tests {
     #[test]
     fn download_url_allowlist_blocks_http_and_untrusted_hosts() {
         assert!(is_allowed_download_url(
-            "https://github.com/todo-laterx/zalux-r/releases/download/v2.0.0/zalux.AppImage"
+            "https://github.com/todo-laterx/zalux-r/releases/download/v2.0.0/zchat.AppImage"
         ));
         assert!(is_allowed_download_url(
             "https://objects.githubusercontent.com/github-production-release-asset/foo"
         ));
         assert!(!is_allowed_download_url(
-            "http://github.com/todo-laterx/zalux-r/releases/download/v2.0.0/zalux.AppImage"
+            "http://github.com/todo-laterx/zalux-r/releases/download/v2.0.0/zchat.AppImage"
         ));
         assert!(!is_allowed_download_url(
-            "https://github.com/evil-user/zalux-r/releases/download/v2.0.0/zalux.AppImage"
+            "https://github.com/evil-user/zchat/releases/download/v2.0.0/zchat.AppImage"
         ));
-        assert!(!is_allowed_download_url("https://example.com/zalux.AppImage"));
+        assert!(!is_allowed_download_url("https://example.com/zchat.AppImage"));
     }
 
     #[test]
     fn sha256_and_ed25519_verification_roundtrip() {
-        let payload = b"zalux-release-binary-bytes";
+        let payload = b"zchatelease-binary-bytes";
         let digest = sha256_hex(payload);
         assert!(verify_sha256_hex(&digest, &digest).is_ok());
         assert!(verify_sha256_hex(&digest, &"0".repeat(64)).is_err());
@@ -1161,7 +1161,7 @@ mod tests {
             "pub_date": "2026-12-09T12:00:00Z",
             "platforms": {
                 "linux-x86_64-appimage": {
-                    "url": "https://github.com/todo-laterx/zalux-r/releases/download/v2.1.0/Zalux-2.1.0-x86_64.AppImage",
+                    "url": "https://github.com/todo-laterx/zalux-r/releases/download/v2.1.0/ZChat-2.1.0-x86_64.AppImage",
                     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                     "sig": "AAAA",
                     "size": 25000000
@@ -1185,7 +1185,7 @@ mod tests {
             "version": "2.1.0",
             "platforms": {
                 "linux-x86_64-appimage": {
-                    "url": "https://evil.example/zalux.AppImage"
+                    "url": "https://evil.example/zchat.AppImage"
                 }
             }
         }"#;
@@ -1194,8 +1194,8 @@ mod tests {
 
     #[test]
     fn windows_expand_command_uses_env_vars_not_broken_powershell_args() {
-        assert!(WINDOWS_EXPAND_ARCHIVE_CMD.contains("$env:ZALUX_UPDATE_ZIP"));
-        assert!(WINDOWS_EXPAND_ARCHIVE_CMD.contains("$env:ZALUX_UPDATE_DEST"));
+        assert!(WINDOWS_EXPAND_ARCHIVE_CMD.contains("$env:ZCHAT_UPDATE_ZIP"));
+        assert!(WINDOWS_EXPAND_ARCHIVE_CMD.contains("$env:ZCHAT_UPDATE_DEST"));
         assert!(!WINDOWS_EXPAND_ARCHIVE_CMD.contains("$args"));
     }
 
@@ -1240,7 +1240,7 @@ mod tests {
     #[test]
     fn sync_windows_bundle_dir_copies_ffmpeg_tools_and_missing_assets() {
         let base = std::env::temp_dir().join(format!(
-            "zalux-updater-bundle-test-{}",
+            "zchat-updater-bundle-test-{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);
@@ -1252,7 +1252,7 @@ mod tests {
         fs::write(extract.join("bin/ffmpeg.exe"), b"fake-ffmpeg").unwrap();
         fs::write(extract.join("bin/ffprobe.exe"), b"fake-ffprobe").unwrap();
         fs::write(extract.join("bin/FFMPEG-LICENSE.txt"), b"GPL-3.0").unwrap();
-        fs::write(extract.join("zalux.png"), b"png-bytes").unwrap();
+        fs::write(extract.join("zchat.png"), b"png-bytes").unwrap();
 
         sync_windows_bundle_dir(&extract, &install).unwrap();
 
@@ -1268,7 +1268,7 @@ mod tests {
             fs::read(install.join("bin/FFMPEG-LICENSE.txt")).unwrap(),
             b"GPL-3.0"
         );
-        assert_eq!(fs::read(install.join("zalux.png")).unwrap(), b"png-bytes");
+        assert_eq!(fs::read(install.join("zchat.png")).unwrap(), b"png-bytes");
 
         let _ = fs::remove_dir_all(&base);
     }

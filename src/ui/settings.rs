@@ -1,4 +1,4 @@
-//! Hộp thoại Thiết lập Zalux trên GPUI (5 tab:
+//! Hộp thoại Thiết lập ZChat trên GPUI (5 tab:
 //! Chung · Riêng tư · Âm thanh · Phản hồi nhanh · Hệ thống) + modal Đồng bộ lịch sử.
 
 use std::path::PathBuf;
@@ -1387,8 +1387,8 @@ impl SettingsModalView {
                 ),
                 t(
                     lang,
-                    "Vẫn bắn thông báo khi Zalux đang hiện phía trước",
-                    "Send alerts even when Zalux is in foreground",
+                    "Vẫn bắn thông báo khi ZChat đang hiện phía trước",
+                    "Send alerts even when ZChat is in foreground",
                 ),
                 cfg.notify_when_focused,
                 !cfg.notifications,
@@ -1723,8 +1723,8 @@ impl SettingsModalView {
                             .text_color(pal.text2)
                             .child(t(
                                 lang,
-                                "Các tuỳ chọn này chỉ áp dụng cho Zalux trên máy tính, không đổi cài đặt Zalo điện thoại.",
-                                "These shields apply locally inside Zalux on desktop without modifying your Zalo mobile settings.",
+                                "Các tuỳ chọn này chỉ áp dụng cho ZChat trên máy tính, không đổi cài đặt Zalo điện thoại.",
+                                "These shields apply locally inside ZChat on desktop without modifying your Zalo mobile settings.",
                             )),
                     ),
             )
@@ -2449,7 +2449,7 @@ impl SettingsModalView {
         pal: Palette,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let logo_el: AnyElement = if let Some(logo) = media_cache::zalux_logo() {
+        let logo_el: AnyElement = if let Some(logo) = media_cache::zchat_logo() {
             div()
                 .size(px(40.0))
                 .rounded(px(10.0))
@@ -2804,7 +2804,7 @@ impl SettingsModalView {
                                             .text_size(px(14.5))
                                             .font_weight(FontWeight::BOLD)
                                             .text_color(pal.text)
-                                            .child("Zalux"),
+                                            .child("ZChat"),
                                     )
                                     .child(pill_badge(
                                         format!(
@@ -2969,8 +2969,8 @@ impl SettingsModalView {
                 ),
                 t(
                     lang,
-                    "Tự mở Zalux khi bạn đăng nhập máy tính",
-                    "Launch Zalux automatically when you sign in",
+                    "Tự mở ZChat khi bạn đăng nhập máy tính",
+                    "Launch ZChat automatically when you sign in",
                 ),
                 cfg.autostart,
                 false,
@@ -2991,7 +2991,7 @@ impl SettingsModalView {
                 t(
                     lang,
                     "Tắt tuỳ chọn này để bấm nút X thoát hẳn ứng dụng",
-                    "Turn off to quit Zalux completely when closing the window",
+                    "Turn off to quit ZChat completely when closing the window",
                 ),
                 cfg.minimize_to_tray,
                 false,
@@ -3033,7 +3033,7 @@ impl SettingsModalView {
                 },
             ));
 
-        // Tầng 2b: Phím tắt dạng lưới 2×2 cân đối (bỏ nút Thoát Zalux thừa)
+        // Tầng 2b: Phím tắt dạng lưới 2×2 cân đối (bỏ nút Thoát ZChat thừa)
         let shortcuts_card = div()
             .w_full()
             .p(px(10.0))
@@ -3118,8 +3118,8 @@ impl SettingsModalView {
                     .text_center()
                     .child(t(
                         lang,
-                        "Zalux là dự án độc lập, không liên kết với VNG / Zalo.",
-                        "Zalux is an independent project, not affiliated with VNG / Zalo.",
+                        "ZChat là dự án độc lập, không liên kết với VNG / Zalo.",
+                        "ZChat is an independent project, not affiliated with VNG / Zalo.",
                     )),
             );
 
@@ -3725,7 +3725,7 @@ impl Render for SettingsModalView {
             this.close(cx);
         });
 
-        let header_logo: AnyElement = if let Some(logo) = media_cache::zalux_logo() {
+        let header_logo: AnyElement = if let Some(logo) = media_cache::zchat_logo() {
             img(ImageSource::Render(logo))
                 .size(px(28.0))
                 .rounded(px(7.0))
@@ -3770,7 +3770,7 @@ impl Render for SettingsModalView {
                             .text_size(px(15.5))
                             .font_weight(FontWeight::BOLD)
                             .text_color(pal.text)
-                            .child(t(lang, "Thiết lập Zalux", "Zalux Settings")),
+                            .child(t(lang, "Thiết lập ZChat", "ZChat Settings")),
                     ),
             )
             .child(

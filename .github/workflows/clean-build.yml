@@ -33,22 +33,38 @@ jobs:
         shell: pwsh
         env:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
-        run: cargo build --release --bin zalux-r
+        run: cargo build --release --bin zchat
+      - name: Fetch pinned FFmpeg (ffmpeg.exe + ffprobe.exe, SHA-256 checked)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+          $sha = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+          $zip = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
+          $ext = Join-Path $env:RUNNER_TEMP "ffmpeg-x"
+          Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+          $act = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($act -ne $sha) { throw "FFmpeg SHA-256 mismatch: $act" }
+          Expand-Archive -Path $zip -DestinationPath $ext -Force
+          New-Item -ItemType Directory -Force -Path dist/zchat-windows-x64/bin | Out-Null
+          Copy-Item (Get-ChildItem $ext -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName dist/zchat-windows-x64/bin/ffmpeg.exe
+          Copy-Item (Get-ChildItem $ext -Recurse -Filter ffprobe.exe | Select-Object -First 1).FullName dist/zchat-windows-x64/bin/ffprobe.exe
+          $lic = Get-ChildItem $ext -Recurse -Filter LICENSE | Select-Object -First 1
+          if ($lic) { Copy-Item $lic.FullName dist/zchat-windows-x64/bin/FFMPEG-LICENSE.txt }
       - name: Package
         shell: pwsh
         run: |
           $versionLine = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
           $version = $versionLine.Matches[0].Groups[1].Value
-          New-Item -ItemType Directory -Force -Path dist/zalux-r-windows-x64 | Out-Null
-          Copy-Item target/release/zalux-r.exe dist/zalux-r-windows-x64/
-          Copy-Item assets/zalux.ico, assets/zalux.png dist/zalux-r-windows-x64/
-          Compress-Archive -Path dist/zalux-r-windows-x64/* -DestinationPath dist/zalux-r-windows-x64-clean.zip -Force
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "packaging\windows\zalux.iss"
+          New-Item -ItemType Directory -Force -Path dist/zchat-windows-x64 | Out-Null
+          Copy-Item target/release/zchat.exe dist/zchat-windows-x64/
+          Copy-Item assets/zchat.ico, assets/zchat.png dist/zchat-windows-x64/
+          Compress-Archive -Path dist/zchat-windows-x64/* -DestinationPath dist/zchat-windows-x64-clean.zip -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "packaging\windows\zchat.iss"
           Get-FileHash dist/*.zip, dist/*.exe -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: zalux-windows-x64-clean
+          name: zchat-windows-x64-clean
           path: |
-            dist/Zalux-Setup-x64.exe
-            dist/zalux-r-windows-x64-clean.zip
+            dist/ZChat-Setup-x64.exe
+            dist/zchat-windows-x64-clean.zip
 

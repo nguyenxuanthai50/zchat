@@ -1,4 +1,4 @@
-//! `AppCore` — trạng thái trung tâm của phiên làm việc Zalux.
+//! `AppCore` — trạng thái trung tâm của phiên làm việc ZChat.
 //!
 //! Bố cục thư mục dữ liệu:
 //! - `$XDG_DATA_HOME/me.zalo.lite.unofficial` (hoặc thư mục dữ liệu ứng dụng theo hệ điều hành)

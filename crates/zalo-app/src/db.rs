@@ -8526,7 +8526,7 @@ mod tests {
         let dir = TempDir::new("remembergroup");
         let db = Db::open(&dir.0).expect("open db");
         // Nguồn 1: getlg/v3 có đủ tên + sĩ số.
-        db.remember_group("2000000000000000001", "Dự án Zalux", "https://avt/g.jpg", 5);
+        db.remember_group("2000000000000000001", "Dự án ZChat", "https://avt/g.jpg", 5);
         // Nguồn 2: preload `isGroup` chỉ biết loại — không được xoá tên/sĩ số.
         db.remember_group("2000000000000000001", "", "", 0);
         // Nguồn 3: getmg-v2 trả sĩ số cập nhật.
@@ -8536,7 +8536,7 @@ mod tests {
             .into_iter()
             .find(|r| r.id == "2000000000000000001")
             .expect("nhóm phải vào registry hội thoại");
-        assert_eq!(row.name, "Dự án Zalux");
+        assert_eq!(row.name, "Dự án ZChat");
         assert_eq!(row.avatar, "https://avt/g.jpg");
         assert_eq!(row.member_count, 8, "sĩ số chỉ tăng, không hạ");
         assert_eq!(row.conv_type, "group");
@@ -10998,7 +10998,7 @@ mod tests {
             direction: "in".into(),
             sender: "An".into(),
             sender_uid: "u1".into(),
-            text: "Tài liệu dự án Zalux tốc độ cao".into(),
+            text: "Tài liệu dự án ZChat tốc độ cao".into(),
             ts: 1_700_000_000_000,
             msg_id: Some("m-fts-1".into()),
             cli_msg_id: Some("c-fts-1".into()),
@@ -11010,7 +11010,7 @@ mod tests {
         assert_eq!(db.save_sync_partition_batch("t1", &batch, None), 1);
         assert!(db.run_fts5_backfill_step(100).expect("backfill step"));
         assert_eq!(db.setting("fts5_ready_v2").as_deref(), Some("1"));
-        let hits = db.search_messages(Some("t1"), "Zalux", 10).expect("search");
+        let hits = db.search_messages(Some("t1"), "ZChat", 10).expect("search");
         assert_eq!(hits.len(), 1);
     }
 
